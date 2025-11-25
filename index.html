@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPhone Style Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #000;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #fff;
+    }
+
+    .calculator {
+      width: 320px;
+      max-width: 100vw;
+      background: #000;
+      border-radius: 40px;
+      padding: 20px 15px 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .display {
+      height: 80px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 10px 10px 20px;
+      font-size: 48px;
+      font-weight: 300;
+      overflow: hidden;
+      word-wrap: break-word;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-gap: 12px;
+    }
+
+    button {
+      border: none;
+      outline: none;
+      height: 60px;
+      border-radius: 50%;
+      font-size: 24px;
+      cursor: pointer;
+      transition: opacity 0.1s ease, transform 0.05s ease;
+      color: #fff;
+    }
+
+    button:active {
+      opacity: 0.7;
+      transform: scale(0.97);
+    }
+
+    .btn-gray {
+      background: #a5a5a5;
+      color: #000;
+    }
+
+    .btn-orange {
+      background: #ff9f0a;
+    }
+
+    .btn-dark {
+      background: #333333;
+    }
+
+    .btn-zero {
+      grid-column: span 2;
+      border-radius: 40px;
+      text-align: left;
+      padding-left: 28px;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display" id="display">0</div>
+    <div class="buttons">
+      <button class="btn-gray" data-action="clear">AC</button>
+      <button class="btn-gray" data-action="sign">+/-</button>
+      <button class="btn-gray" data-action="percent">%</button>
+      <button class="btn-orange" data-operator="divide">÷</button>
+
+      <button class="btn-dark" data-digit="7">7</button>
+      <button class="btn-dark" data-digit="8">8</button>
+      <button class="btn-dark" data-digit="9">9</button>
+      <button class="btn-orange" data-operator="multiply">×</button>
+
+      <button class="btn-dark" data-digit="4">4</button>
+      <button class="btn-dark" data-digit="5">5</button>
+      <button class="btn-dark" data-digit="6">6</button>
+      <button class="btn-orange" data-operator="subtract">−</button>
+
+      <button class="btn-dark" data-digit="1">1</button>
+      <button class="btn-dark" data-digit="2">2</button>
+      <button class="btn-dark" data-digit="3">3</button>
+      <button class="btn-orange" data-operator="add">+</button>
+
+      <button class="btn-dark btn-zero" data-digit="0">0</button>
+      <button class="btn-dark" data-decimal=".">.</button>
+      <button class="btn-orange" data-action="calculate">=</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const display = document.getElementById("display");
+      let firstOperand = null;
+      let operator = null;
+      let waitingForSecondOperand = false;
+
+      function resetCalculator() {
+        firstOperand = null;
+        operator = null;
+        waitingForSecondOperand = false;
+        display.textContent = "0";
+      }
+
+      function inputDigit(digit) {
+        if (display.textContent === "Error") {
+          resetCalculator();
+        }
+
+        if (waitingForSecondOperand) {
+          display.textContent = digit;
+          waitingForSecondOperand = false;
+        } else {
+          const currentValue = display.textContent === "0" ? "" : display.textContent;
+          display.textContent = currentValue + digit;
+        }
+      }
+
+      function inputDecimal() {
+        if (display.textContent === "Error") {
+          resetCalculator();
+        }
+
+        if (waitingForSecondOperand) {
+          display.textContent = "0.";
+          waitingForSecondOperand = false;
+          return;
+        }
+
+        if (!display.textContent.includes(".")) {
+          display.textContent += ".";
+        }
+      }
+
+      function handleOperator(nextOperator) {
+        if (display.textContent === "Error") {
+          resetCalculator();
+        }
+
+        const inputValue = parseFloat(display.textContent);
+
+        if (operator && waitingForSecondOperand) {
+          operator = nextOperator;
+          return;
+        }
+
+        if (firstOperand === null && !isNaN(inputValue)) {
+          firstOperand = inputValue;
+        } else if (operator) {
+          const result = calculate(firstOperand, inputValue, operator);
+          display.textContent = String(result);
+          firstOperand = result === "Error" ? null : result;
+        }
+
+        waitingForSecondOperand = true;
+        operator = nextOperator;
+      }
+
+      function calculate(first, second, op) {
+        if (op === "add") return first + second;
+        if (op === "subtract") return first - second;
+        if (op === "multiply") return first * second;
+        if (op === "divide") return second === 0 ? "Error" : first / second;
+        return second;
+      }
+
+      function handlePercent() {
+        if (display.textContent === "Error") {
+          resetCalculator();
+          return;
+        }
+
+        const value = parseFloat(display.textContent);
+        if (isNaN(value)) return;
+        display.textContent = String(value / 100);
+      }
+
+      function handleSign() {
+        if (display.textContent === "Error") {
+          resetCalculator();
+          return;
+        }
+
+        const value = parseFloat(display.textContent);
+        if (isNaN(value)) return;
+        display.textContent = String(value * -1);
+      }
+
+      function handleCalculate() {
+        if (display.textContent === "Error") {
+          resetCalculator();
+          return;
+        }
+
+        if (!operator || firstOperand === null) return;
+        const secondOperand = parseFloat(display.textContent);
+        const result = calculate(firstOperand, secondOperand, operator);
+        display.textContent = String(result);
+        firstOperand = result === "Error" ? null : result;
+        operator = null;
+        waitingForSecondOperand = false;
+      }
+
+      document.querySelector(".buttons").addEventListener("click", function (event) {
+        const target = event.target;
+        if (!target.matches("button")) return;
+
+        if (target.dataset.digit) {
+          inputDigit(target.dataset.digit);
+          return;
+        }
+
+        if (target.dataset.decimal) {
+          inputDecimal();
+          return;
+        }
+
+        if (target.dataset.operator) {
+          handleOperator(target.dataset.operator);
+          return;
+        }
+
+        const action = target.dataset.action;
+        if (action === "clear") {
+          resetCalculator();
+        } else if (action === "sign") {
+          handleSign();
+        } else if (action === "percent") {
+          handlePercent();
+        } else if (action === "calculate") {
+          handleCalculate();
+        }
+      });
+
+      resetCalculator();
+    })();
+  </script>
+</body>
+</html>
